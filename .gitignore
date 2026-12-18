@@ -1,0 +1,7 @@
+node_modules/
+.yarn/
+__pycache__/
+*.pyc
+.env
+firmware/gateway/config.py
+.DS_Store

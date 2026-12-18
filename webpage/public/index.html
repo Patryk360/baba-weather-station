@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B.A.B.A. - Quest Log</title>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #12100e;
+      --bg-panel: #2a241e;
+      --bg-card: #1c1814;
+      --border-outer: #5c4e40;
+      --border-inner: #3a3128;
+      --text-main: #d4c4b4;
+      --text-gold: #e6c229;
+      --text-danger: #d9381e;
+      --text-magic: #4a90e2;
+      --text-toxin: #00e676;
+      --text-wind: #b2ebf2;
+    }
+
+    body {
+      font-family: 'VT323', monospace;
+      background-color: var(--bg-main);
+      background-image: repeating-linear-gradient(45deg, #181512 25%, transparent 25%, transparent 75%, #181512 75%, #181512), repeating-linear-gradient(45deg, #181512 25%, var(--bg-main) 25%, var(--bg-main) 75%, #181512 75%, #181512);
+      background-position: 0 0, 4px 4px;
+      background-size: 8px 8px;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .dashboard {
+      background-color: var(--bg-panel);
+      border: 6px ridge var(--border-outer);
+      padding: 24px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 12px 12px 0px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    .header {
+      border-bottom: 4px double var(--border-outer);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 38px;
+      font-weight: normal;
+      color: var(--text-gold);
+      text-shadow: 2px 2px 0px #000;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: var(--text-main);
+      margin-top: 4px;
+    }
+
+    .node-container {
+      background-color: #1a1612;
+      border: 2px solid var(--text-gold);
+      margin-bottom: 20px;
+      padding: 12px;
+    }
+
+    .node-title {
+      font-size: 24px;
+      color: var(--text-gold);
+      border-bottom: 2px dashed var(--border-inner);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .node-version {
+      color: #888;
+      font-size: 18px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .metric-card {
+      background-color: var(--bg-card);
+      border: 4px solid var(--border-inner);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: inset 4px 4px 0px rgba(0,0,0,0.5);
+    }
+
+    .metric-label {
+      font-size: 18px;
+      color: var(--text-gold);
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-size: 28px;
+      color: #ffffff;
+      text-shadow: 2px 2px 0px #000;
+    }
+
+    .metric-value.temp { color: #ff5252; }
+    .metric-value.hum { color: var(--text-magic); }
+    .metric-value.pres { color: #a8b2c1; }
+    .metric-value.gas { color: var(--text-toxin); }
+    .metric-value.wind { color: var(--text-wind); }
+    
+    .meta-info {
+      grid-column: span 2;
+      background-color: var(--bg-card);
+      border: 2px dashed var(--border-outer);
+      padding: 8px;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .alert-box {
+      margin-top: 20px;
+      background-color: #140d0d;
+      border: 4px ridge #802020;
+      padding: 16px;
+    }
+
+    .alert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 2px solid #802020;
+      padding-bottom: 8px;
+    }
+
+    .alert-title {
+      font-size: 20px;
+      color: var(--text-danger);
+    }
+
+    .risk-badge {
+      background-color: var(--text-danger);
+      color: #fff;
+      font-size: 16px;
+      padding: 2px 8px;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .quote {
+      font-size: 22px;
+      color: #fff;
+      line-height: 1.3;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .controls {
+      margin-top: 24px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #4a1c1c;
+      color: var(--text-gold);
+      border: 4px outset #7a2d2d;
+      cursor: pointer;
+      font-family: 'VT323', monospace;
+      font-size: 24px;
+      text-shadow: 2px 2px 0px #000;
+    }
+
+    button:hover {
+      background-color: #5c2323;
+    }
+
+    button:active {
+      border-style: inset;
+      background-color: #3b1616;
+    }
+
+    .auto-play-wrapper {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--bg-card);
+      padding: 10px;
+      border: 2px solid var(--border-inner);
+    }
+
+    .auto-play-wrapper label {
+      font-size: 18px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #7a2d2d;
+      cursor: pointer;
+    }
+
+    .error {
+      color: var(--text-danger);
+      font-size: 18px;
+      margin-top: 12px;
+      text-align: center;
+      text-shadow: 1px 1px 0px #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="header">
+      <h2>SYSTEM B.A.B.A.</h2>
+      <div class="subtitle">Bezprzewodowa Aparatura Badania Atmosfery</div>
+    </div>
+
+    <div id="nodesWrapper"></div>
+
+    <div class="alert-box">
+      <div class="alert-header">
+        <div class="alert-title">Komentarz starej baby:</div>
+        <div class="risk-badge" id="riskLevel">Status: NASŁUCH</div>
+      </div>
+      <div class="quote" id="complaint">"Wczytywanie świata... Czekaj, bo mi w krzyżu łupie."</div>
+    </div>
+
+    <div class="controls">
+      <button onclick="readAloud()">[ POROZMAWIAJ Z NPC ]</button>
+    </div>
+
+    <div class="auto-play-wrapper">
+      <input type="checkbox" id="autoPlayToggle">
+      <label for="autoPlayToggle">Włącz autozapis dialogów (co 30s lub przy zmianie aury)</label>
+    </div>
+
+    <div id="status" class="error"></div>
+  </div>
+
+  <script>
+    let currentSpeechText = "Wczytywanie świata... Czekaj, bo mi w krzyżu łupie.";
+    let currentCategory = "";
+    let availableVoices = [];
+    let autoPlayIntervalId = null;
+
+    window.speechSynthesis.onvoiceschanged = () => {
+      availableVoices = window.speechSynthesis.getVoices();
+    };
+
+    function getRandomPhrase(phrases) {
+      return phrases[Math.floor(Math.random() * phrases.length)];
+    }
+
+    function getWeatherCategory(temp, hum, press, gas, ver, wind) {
+      if (ver === "V2" && gas !== null && gas > 0 && gas < 15000) return "SMELL";
+      if (wind > 20) return "WINDY";
+      if (temp < 10) return "COLD";
+      if (hum > 75) return "RAIN";
+      if (temp > 24) return "HEAT";
+      if (press < 1005) return "LOW_PRESSURE";
+      return "NORMAL";
+    }
+
+    function generateComplaint(category) {
+      if (category === "SMELL") {
+        return getRandomPhrase([
+          "Ale tu zaduch! Otwórz no okno, bo idzie się udusić od tego smrodu.",
+          "Znowu ktoś skarpetek nie uprał? Powietrze takie gęste, że można by je nożem kroić.",
+          "Duszno i śmierdzi. Wietrzyć mi tu zaraz, bo padnę jak kawka!",
+          "Co tu tak jedzie? Albo to z dworu ciągnie, albo znowu zapomnieliście śmieci wynieść!"
+        ]);
+      }
+      if (category === "WINDY") {
+        return getRandomPhrase([
+          "Ale wieje, łeb urywa! Trzymajcie czapki, bo zaraz do sąsiada polecą.",
+          "Znowu gwiżdże w oknach. Tyle uszczelek nakleiłam i dalej ciągnie!",
+          "Wichura idzie. Ściągajcie doniczki z balkonu, bo na kogoś spadnie i będzie prokurator."
+        ]);
+      }
+      if (category === "COLD") {
+        return getRandomPhrase([
+          "Pozamykajcie te lufciki, bo znowu zawieje i korzonki murowane!",
+          "Zamykaj te drzwi, bo ciągnie po nerkach! Za Tuska to chociaż węgiel był tańszy, a teraz marznij człowieku.",
+          "Ziąb taki, że psa bym na dwór nie wyrzuciła. Załóż chociaż czapkę, bo zapalenia opon mózgowych dostaniesz!",
+          "Znowu nie grzeją, a czynsz co miesiąc podnoszą. I na co idą te nasze podatki?"
+        ]);
+      }
+      if (category === "RAIN") {
+        return getRandomPhrase([
+          "Zanosi się na deszcz... W kościach łupie, pranie ściągajcie z balkonu!",
+          "O, zaczyna kropić. A ja akurat dzisiaj okna umyłam! No jak krew w piach...",
+          "Taka wilgoć, że aż mi w stawie strzyka. Daj no ten Amol z szafki, muszę kolana nasmarować.",
+          "Chmury idą takie czarne... Znowu będzie wiało i lało, a w telewizji nic nie mówili!"
+        ]);
+      }
+      if (category === "HEAT") {
+        return getRandomPhrase([
+          "Idzie burza jak nic! Wyciągaj wtyczki z gniazdek, bo piorun trzaśnie i ci te całe internety spali!",
+          "Duszno, nie ma czym oddychać. Przed burzą tak zawsze trzyma, telewizor wyłączaj!",
+          "Upał taki, że żyć się nie da. Kiedyś to było normalne lato, a teraz to jakieś anomalie, pewnie przez te maszty 5G.",
+          "Ani grama wiatru, duszno jak w psiarni. Ruskie chyba znowu chmury rozpędzają."
+        ]);
+      }
+      if (category === "LOW_PRESSURE") {
+        return getRandomPhrase([
+          "Ciśnienie leci na łeb na szyję, zaraz chyba dwie mocne kawy trzeba będzie wypić.",
+          "Oj, ciśnienie spada. W krzyżu mnie łupie od samego rana. Gdzie są moje tabletki?",
+          "Człowiek taki senny chodzi... Za Tuska to chociaż te prochy na nadciśnienie były refundowane.",
+          "Głowa mi dzisiaj pęka, to przez ten niż. Nic się człowiekowi nie chce robić."
+        ]);
+      }
+      return getRandomPhrase([
+        "Niby ładnie na dworze, ale zdradliwe to słońce. Załóż chociaż jakąś narzutkę!",
+        "Świeci to słońce, ale takie ostre jakieś. Zaraz mnie głowa rozboli od tego patrzenia.",
+        "Pogoda niby dobra, ale co z tego, jak w telewizji znowu same głupoty gadają.",
+        "Cisza, spokój... Aż za cicho. Zaraz na pewno się coś zepsuje."
+      ]);
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return "-";
+      const date = new Date(ts > 10000000000 ? ts : ts * 1000);
+      return date.toLocaleTimeString('pl-PL');
+    }
+
+    function resetAutoPlayTimer() {
+      const isAutoPlayEnabled = document.getElementById('autoPlayToggle').checked;
+      if (autoPlayIntervalId) {
+        clearInterval(autoPlayIntervalId);
+        autoPlayIntervalId = null;
+      }
+      if (isAutoPlayEnabled) {
+        autoPlayIntervalId = setInterval(() => {
+          readAloud();
+        }, 30000);
+      }
+    }
+
+    async function updateData() {
+      const statusEl = document.getElementById('status');
+      const wrapper = document.getElementById('nodesWrapper');
+
+      try {
+        const response = await fetch('/api/weather');
+        if (!response.ok) throw new Error('Błąd wizji lokalnej: ' + response.status);
+        const dataArray = await response.json();
+
+        wrapper.innerHTML = '';
+        let worstCategory = "NORMAL";
+
+        dataArray.forEach(node => {
+          let gasDisplay = (node.ver === "V1" || node.gas === null) ? "BRAK" : `${node.gas} Ohm`;
+          let windDisplay = (node.wind !== undefined && node.wind !== null) ? `${node.wind} km/h` : "BRAK";
+
+          const nodeHtml = `
+            <div class="node-container">
+              <div class="node-title">
+                Sektor Węzła: 0${node.node_id}
+                <span class="node-version">[Wersja: ${node.ver}]</span>
+              </div>
+              <div class="metrics-grid">
+                <div class="metric-card">
+                  <div class="metric-label">[STR] Temperatura</div>
+                  <div class="metric-value temp">${node.temperature} °C</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">[DEX] Wilgotność</div>
+                  <div class="metric-value hum">${node.humidity} %</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">[INT] Ciśnienie</div>
+                  <div class="metric-value pres">${node.pressure} hPa</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">[CON] Powietrze</div>
+                  <div class="metric-value gas">${gasDisplay}</div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">[AGI] Wiatr</div>
+                  <div class="metric-value wind">${windDisplay}</div>
+                </div>
+                
+                <div class="meta-info">
+                  <span>Zapis: <span style="color: #fff;">${formatTimestamp(node.timestamp)}</span></span>
+                  <span style="color: #5c4e40;">EXP: ${node.seq}</span>
+                </div>
+              </div>
+            </div>
+          `;
+          wrapper.innerHTML += nodeHtml;
+
+          let cat = getWeatherCategory(node.temperature, node.humidity, node.pressure, node.gas, node.ver, node.wind || 0);
+          if (cat !== "NORMAL" && worstCategory === "NORMAL") {
+              worstCategory = cat;
+          }
+        });
+
+        if (worstCategory !== currentCategory) {
+            currentCategory = worstCategory;
+            currentSpeechText = generateComplaint(currentCategory);
+            document.getElementById('complaint').textContent = `"${currentSpeechText}"`;
+
+            let riskLabel = "Zagrożenie: ";
+            if (worstCategory === "SMELL") riskLabel += "ZADUCH";
+            else if (worstCategory === "WINDY") riskLabel += "WICHURA";
+            else if (worstCategory === "COLD") riskLabel += "PRZECIĄG";
+            else if (worstCategory === "RAIN") riskLabel += "WILGOĆ";
+            else if (worstCategory === "HEAT") riskLabel += "BURZA";
+            else if (worstCategory === "LOW_PRESSURE") riskLabel += "MIGRENA";
+            else riskLabel = "Status: OPTYMALNIE";
+            
+            document.getElementById('riskLevel').textContent = riskLabel;
+
+            const isAutoPlayEnabled = document.getElementById('autoPlayToggle').checked;
+            if (isAutoPlayEnabled) {
+                readAloud();
+            }
+        }
+        
+        statusEl.textContent = '';
+      } catch (err) {
+        statusEl.textContent = `Błąd: ${err.message}`;
+      }
+    }
+
+    function readAloud() {
+      if (!currentSpeechText) return;
+      
+      window.speechSynthesis.cancel();
+      resetAutoPlayTimer();
+      
+      setTimeout(() => {
+        const utterance = new SpeechSynthesisUtterance(currentSpeechText);
+        utterance.lang = 'pl-PL';
+        
+        if (availableVoices.length === 0) {
+          availableVoices = window.speechSynthesis.getVoices();
+        }
+
+        const polishVoices = availableVoices.filter(v => v.lang.includes('pl') || v.lang.includes('PL'));
+        
+        let targetVoice = polishVoices.find(v => 
+          v.name.includes('Paulina') || 
+          v.name.includes('Zofia') || 
+          v.name.includes('Agnieszka') || 
+          v.name.includes('Ewa')
+        );
+        
+        if (!targetVoice && polishVoices.length > 0) {
+          targetVoice = polishVoices[0];
+        }
+
+        if (targetVoice) {
+          utterance.voice = targetVoice;
+        }
+
+        utterance.pitch = 0.6;
+        utterance.rate = 0.75;
+        
+        window.speechSynthesis.speak(utterance);
+      }, 100);
+    }
+
+    function handleAutoPlayToggle() {
+      resetAutoPlayTimer();
+    }
+
+    document.getElementById('autoPlayToggle').addEventListener('change', handleAutoPlayToggle);
+
+    updateData();
+    setInterval(updateData, 2000);
+  </script>
+</body>
+</html>
