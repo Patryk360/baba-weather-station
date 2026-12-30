@@ -2,6 +2,11 @@ const express = require('express');
 const net = require('net');
 const path = require('path');
 
+try {
+  process.loadEnvFile(path.join(__dirname, '.env'));
+} catch (error) {
+}
+
 const app = express();
 const port = process.env.PORT || 8080;
 
