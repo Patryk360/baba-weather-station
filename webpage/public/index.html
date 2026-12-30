@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>B.A.B.A. - Quest Log</title>
+  <title>B.A.B.A. — panel stacji pogodowej</title>
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -220,6 +220,19 @@
       cursor: pointer;
     }
 
+    .stale-warning {
+      color: var(--text-danger);
+    }
+
+    .empty-info {
+      background-color: #1a1612;
+      border: 2px dashed var(--border-outer);
+      padding: 16px;
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
     .error {
       color: var(--text-danger);
       font-size: 18px;
@@ -241,25 +254,25 @@
     <div class="alert-box">
       <div class="alert-header">
         <div class="alert-title">Komentarz starej baby:</div>
-        <div class="risk-badge" id="riskLevel">Status: NASŁUCH</div>
+        <div class="risk-badge" id="riskLevel">Status: ŁĄCZENIE</div>
       </div>
-      <div class="quote" id="complaint">"Wczytywanie świata... Czekaj, bo mi w krzyżu łupie."</div>
+      <div class="quote" id="complaint">"Chwila... łączę się ze skrzynkami, zaraz coś powiem."</div>
     </div>
 
     <div class="controls">
-      <button onclick="readAloud()">[ POROZMAWIAJ Z NPC ]</button>
+      <button onclick="readAloud()">[ PRZECZYTAJ KOMENTARZ NA GŁOS ]</button>
     </div>
 
     <div class="auto-play-wrapper">
       <input type="checkbox" id="autoPlayToggle">
-      <label for="autoPlayToggle">Włącz autozapis dialogów (co 30s lub przy zmianie aury)</label>
+      <label for="autoPlayToggle">Czytaj komentarz automatycznie (co 30 s i przy zmianie pogody)</label>
     </div>
 
     <div id="status" class="error"></div>
   </div>
 
   <script>
-    let currentSpeechText = "Wczytywanie świata... Czekaj, bo mi w krzyżu łupie.";
+    let currentSpeechText = "Chwila... łączę się ze skrzynkami, zaraz coś powiem.";
     let currentCategory = "";
     let availableVoices = [];
     let autoPlayIntervalId = null;
@@ -363,20 +376,28 @@
 
       try {
         const response = await fetch('/api/weather');
-        if (!response.ok) throw new Error('Błąd wizji lokalnej: ' + response.status);
+        if (!response.ok) throw new Error('Błąd połączenia z centrum danych (HTTP ' + response.status + ')');
         const dataArray = await response.json();
 
         wrapper.innerHTML = '';
         let worstCategory = "NORMAL";
 
+        if (dataArray.length === 0) {
+          wrapper.innerHTML = '<div class="empty-info">Brak danych — centrum nie odebrało jeszcze pomiaru z żadnej skrzynki.</div>';
+        }
+
         dataArray.forEach(node => {
-          let gasDisplay = (node.ver === "V1" || node.gas === null) ? "BRAK" : `${node.gas} Ohm`;
-          let windDisplay = (node.wind !== undefined && node.wind !== null) ? `${node.wind} km/h` : "BRAK";
+          let gasDisplay = (node.ver === "V1" || node.gas === null) ? "brak czujnika" : `${node.gas} Ohm`;
+          let windDisplay = (node.wind !== undefined && node.wind !== null) ? `${node.wind} km/h` : "brak czujnika";
+
+          const tsSeconds = node.timestamp > 10000000000 ? node.timestamp / 1000 : node.timestamp;
+          const ageSeconds = Math.floor(Date.now() / 1000 - tsSeconds);
+          const staleHtml = ageSeconds > 10 ? `<span class="stale-warning">Brak nowych danych od ${ageSeconds} s</span>` : '';
 
           const nodeHtml = `
             <div class="node-container">
               <div class="node-title">
-                Sektor Węzła: 0${node.node_id}
+                Skrzynka pomiarowa 0${node.node_id}
                 <span class="node-version">[Wersja: ${node.ver}]</span>
               </div>
               <div class="metrics-grid">
@@ -402,8 +423,9 @@
                 </div>
                 
                 <div class="meta-info">
-                  <span>Zapis: <span style="color: #fff;">${formatTimestamp(node.timestamp)}</span></span>
-                  <span style="color: #5c4e40;">EXP: ${node.seq}</span>
+                  <span>Ostatni odczyt: <span style="color: #fff;">${formatTimestamp(node.timestamp)}</span></span>
+                  ${staleHtml}
+                  <span style="color: #5c4e40;">Pakiet nr: ${node.seq}</span>
                 </div>
               </div>
             </div>
