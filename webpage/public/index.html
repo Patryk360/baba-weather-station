@@ -387,7 +387,7 @@
         }
 
         dataArray.forEach(node => {
-          let gasDisplay = (node.ver === "V1" || node.gas === null) ? "brak czujnika" : `${node.gas} Ohm`;
+          let gasDisplay = (node.ver === "V1" || node.gas === null) ? "brak czujnika" : `${(node.gas / 1000).toFixed(1)} kΩ`;
           let windDisplay = (node.wind !== undefined && node.wind !== null) ? `${node.wind} km/h` : "brak czujnika";
 
           const tsSeconds = node.timestamp > 10000000000 ? node.timestamp / 1000 : node.timestamp;
