@@ -34,7 +34,7 @@ Połączenia wynikające z kodu (`firmware/box-b/main.py`):
 
 ## Centrum zbierania danych
 
-Kwadratowa biała obudowa z anteną LoRa i portem USB. Odbiera pakiety z obu skrzynek, łączy się z WiFi, synchronizuje czas przez NTP i wystawia najnowsze odczyty jako JSON na porcie 80.
+Kwadratowa biała obudowa z anteną LoRa i portem USB. Odbiera pakiety z obu skrzynek, łączy się z WiFi (lista sieci w `config.py`, np. domowa i hotspot z telefonu), synchronizuje czas przez NTP i wystawia najnowsze odczyty jako JSON przez socket TCP na porcie 5000.
 
 Połączenia wynikające z kodu (`firmware/gateway/main.py`):
 

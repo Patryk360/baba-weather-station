@@ -1,2 +1,4 @@
-wifi_ssid = "YOUR_WIFI_SSID"
-wifi_password = "YOUR_WIFI_PASSWORD"
+wifi_networks = [
+    ("YOUR_HOME_WIFI_SSID", "YOUR_HOME_WIFI_PASSWORD"),
+    ("YOUR_PHONE_HOTSPOT_SSID", "YOUR_PHONE_HOTSPOT_PASSWORD"),
+]

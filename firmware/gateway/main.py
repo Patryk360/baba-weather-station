@@ -5,18 +5,36 @@ import json
 import ntptime
 from machine import SPI, Pin
 from libs.core import ULoRa
-from config import wifi_ssid, wifi_password
+try:
+    from config import wifi_networks
+except ImportError:
+    from config import wifi_ssid, wifi_password
+    wifi_networks = [(wifi_ssid, wifi_password)]
 
+TCP_PORT = 5000
 
 station = network.WLAN(network.STA_IF)
 station.active(True)
-station.connect(wifi_ssid, wifi_password)
 
-while not station.isconnected():
-    time.sleep(0.5)
+connected_ssid = None
+while connected_ssid is None:
+    for ssid, password in wifi_networks:
+        print("WIFI: connecting to", ssid)
+        station.disconnect()
+        station.connect(ssid, password)
+        attempts = 0
+        while not station.isconnected() and attempts < 20:
+            time.sleep(0.5)
+            attempts += 1
+        if station.isconnected():
+            connected_ssid = ssid
+            break
+        print("WIFI: failed to connect to", ssid)
 
 ip_address = station.ifconfig()[0]
+print("WIFI: connected to", connected_ssid)
 print("IP:", ip_address)
+print("TCP: listening on port", TCP_PORT)
 
 try:
     ntptime.settime()
@@ -50,7 +68,7 @@ lora.receive()
 
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-server_socket.bind(('', 80))
+server_socket.bind(('', TCP_PORT))
 server_socket.listen(5)
 server_socket.settimeout(0.1)
 
@@ -85,25 +103,17 @@ while True:
     try:
         client_conn, client_addr = server_socket.accept()
         request = client_conn.recv(1024)
-        
+
         response_payload = list(nodes_data.values())
-        
+
         json_data = json.dumps(response_payload)
-        
-        print("HTTP TX:", json_data)
-        
-        response = (
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: application/json\r\n"
-            "Access-Control-Allow-Origin: *\r\n"
-            "Connection: close\r\n\r\n"
-            + json_data
-        )
-        
-        client_conn.sendall(response.encode())
+
+        print("TCP TX:", json_data)
+
+        client_conn.sendall((json_data + "\n").encode())
         client_conn.close()
-        
+
     except OSError:
         pass
     except Exception as e:
-        print("HTTP ERROR:", e)
+        print("TCP ERROR:", e)
